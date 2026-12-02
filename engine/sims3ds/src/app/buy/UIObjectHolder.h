@@ -69,7 +69,12 @@ public:
     std::set<int16_t> BoughtThisSession;
 
     void SetSelected(FSO::SimAntics::Entities::VMMultitileGroup* group, int price, uint32_t guid);
-    void MoveSelected(st::Vector2 pos, int8_t level);
+    void MoveSelected(st::Vector2 pos, int8_t level, bool autoRotate = true);
+    struct CatalogPlacement { bool Ok=false; int Price=0; int16_t ObjectID=0; int Error=0; };
+    // Uses the same ghost validation and purchase transaction as the UI. Restricted
+    // to ordinary single-part seating for the diagnostic proof; never accepts price.
+    CatalogPlacement PlaceCatalogChair(uint32_t guid, int x, int y, int level,
+        FSO::LotView::Model::Direction direction, bool quoteOnly);
     void ClearSelected();
     /// Rotates the held object by quarter turns (+1 clockwise on screen). ADDED(sims): buttons for C#'s drag.
     void Rotate(int dir);
@@ -99,7 +104,7 @@ private:
     FSO::LotView::Model::Direction Rotation = FSO::LotView::Model::Direction::NORTH;
     bool BuyHolding();
     // ADDED(sims): the VMNet*Cmd Execute bodies
-    bool BuyObject(uint32_t guid, int16_t x, int16_t y, int8_t level, FSO::LotView::Model::Direction dir, int price);
+    bool BuyObject(uint32_t guid, int16_t x, int16_t y, int8_t level, FSO::LotView::Model::Direction dir, int price, int16_t* created = nullptr);
     bool MoveObject(int16_t objectID, int16_t x, int16_t y, int8_t level, FSO::LotView::Model::Direction dir);
     bool DeleteObject(int16_t objectID, bool cleanupAll);
 };

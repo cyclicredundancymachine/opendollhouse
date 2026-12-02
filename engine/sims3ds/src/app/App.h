@@ -52,6 +52,7 @@ public:
         bool ShowStats = false;        // frame timings on the top screen
         int ThumbInterval = 1;         // refresh the touch-screen copy of the lot every N frames (3DS: 2)
         std::string SaveRoot;          // writable save area (default <DataRoot>/Saves: UserData, UserData2... copies)
+        bool ConstructionDiagnostic = false; // opt-in local proof; never enabled for normal play
         bool SkipIntro = false;        // no EA intro (host scripts)
         // Start platform audio only after the first game artwork is visible.
         std::function<void(bool loading, int musicVolume)> InitAudio;
@@ -85,6 +86,10 @@ public:
     Mode CurrentMode() const { return _Mode; }
     const FramePresentation& DrawnFrame() const { return _DrawnFrame; }
     LotSession* Session() { return _Session.get(); }
+    // Diagnostic lifecycle uses the normal loader/save flow, without pixel input.
+    bool BeginConstructionDiagnostic(int house, std::string& error);
+    bool ConstructionDiagnosticReady() const;
+    bool SaveConstructionDiagnostic(std::string& error);
     int Speed = 1; // 0 paused, 1 normal, 2 high, 3 ultra (TS1)
 
     struct FrameStats { double Vm = 0, World = 0, Ui = 0, Pick = 0, Total = 0; int Updates = 0; };

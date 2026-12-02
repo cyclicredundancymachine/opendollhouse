@@ -12,6 +12,7 @@
 // 5/6 "Quit?" "Do you want to save before quitting?"; STR#152 Yes/No/Cancel).
 #include "files/SafeFile.h" // FIX(sims) SAVE
 #include "app/App.h"
+#include "app/buy/UIObjectHolder.h"
 #include "app/Font.h"
 #include "app/front/FrontAudio.h"
 #include "app/front/FrontEnd.h"
@@ -71,6 +72,30 @@ static bool SaveLotAndNeighbourhood(LotSession& session, front::FrontEnd& front,
 // (cache_version.txt) and the stale index deleted once (the next boot re-indexes Objects.far).
 // 3: archive paths relative to the install + Downloads/*.far sorted (portable caches, tools/simcache), every cache
 //    that stores archive indexes is rebuilt
+bool App::BeginConstructionDiagnostic(int house, std::string& error) {
+    if (!_Cfg.ConstructionDiagnostic || _Mode!=Mode::Front || !_Front ||
+        _Front->CurrentState()!=front::FrontEnd::State::Neighbourhood || _Front->Picking()) {
+        error="not_at_neighbourhood"; return false;
+    }
+    auto lot=_Front->Model().Lot(house);
+    if (!lot || !lot->Exists || lot->Family<0) { error="occupied_home_required"; return false; }
+    UICatalog::Get().Init(_Cfg.CacheDir);
+    Speed=0;
+    _Front->RequestedLot=house;
+    return true;
+}
+bool App::ConstructionDiagnosticReady() const {
+    return _Cfg.ConstructionDiagnostic && _Mode==Mode::Live && _Session && _Lot &&
+        _Session->HasFamilyBudget() && _Lot->Speed==0 && _Session->Dialogs.empty() &&
+        !_DrawnFrame.modal && !_PendingLeave && !_TravelPending && !_Lot->Holder->Holding;
+}
+bool App::SaveConstructionDiagnostic(std::string& error) {
+    if(!ConstructionDiagnosticReady()){error="session_not_ready";return false;}
+    BeginSaveOverlay();
+    const bool ok=SaveLotAndNeighbourhood(*_Session,*_Front,error,Log);
+    EndSaveOverlay();
+    return ok;
+}
 static const int CACHE_VERSION = 3; // 2: OBJD parsing fixed (lot UI pass)
 int App::CacheVersion() { return CACHE_VERSION; }
 

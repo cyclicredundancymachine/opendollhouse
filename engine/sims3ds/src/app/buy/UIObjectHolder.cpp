@@ -9,6 +9,8 @@
 #include "app/LotSession.h"
 #include "app/WorldPicking.h"
 #include "app/buy/UICatalog.h"
+#include "simantics/VMArchitecture.h"
+#include <limits>
 #include "app/UISounds.h"
 #include "app/ui/CheatState.h"
 #include "simantics/VM.h"
@@ -66,7 +68,7 @@ void UIObjectHolder::SetSelected(Entities::VMMultitileGroup* Group, int price, u
     Holding->Price = price;
 }
 
-void UIObjectHolder::MoveSelected(st::Vector2 pos, int8_t level) {
+void UIObjectHolder::MoveSelected(st::Vector2 pos, int8_t level, bool autoRotate) {
     auto vm = Session->VM();
     auto World = Session->World();
     Holding->TilePos = pos;
@@ -81,11 +83,11 @@ void UIObjectHolder::MoveSelected(st::Vector2 pos, int8_t level) {
     auto dir = Holding->Dir;
     VMPlacementError status = VMPlacementError::Success;
     for (int i = 0; i < 4; i++) {
-        auto res = Holding->Group->ChangePosition(LotTilePos::FromBigTile((int16_t)std::floor(pos.X), (int16_t)std::floor(pos.Y), World->State.Level()), dir, vm->Context);
+        auto res = Holding->Group->ChangePosition(LotTilePos::FromBigTile((int16_t)std::floor(pos.X), (int16_t)std::floor(pos.Y), level), dir, vm->Context);
         status = res.Status;
         if (getenv("ST_DEBUG_PLACE")) printf("[holder] place at (%.1f,%.1f) -> %d obstacle %s\n", pos.X, pos.Y, (int)status, res.Object ? res.Object->ToString().c_str() : "-");
         if (getenv("ST_DEBUG_PLACE") && res.Object && res.Object->Footprint) { auto f = res.Object->Footprint.get(); auto p2 = res.Object->Position(); printf("   obstacle fp %d,%d-%d,%d pos %d,%d L%d\n", f->x1, f->y1, f->x2, f->y2, p2.x, p2.y, (int)p2.Level); auto g = Holding->Group->Objects[0]->GetObstacle(LotTilePos::FromBigTile((int16_t)std::floor(pos.X), (int16_t)std::floor(pos.Y), World->State.Level()), dir); if (g) printf("   mine %d,%d-%d,%d\n", g->x1, g->y1, g->x2, g->y2); }
-        if (status != VMPlacementError::MustBeAgainstWall) break;
+        if (!autoRotate || status != VMPlacementError::MustBeAgainstWall) break;
         dir = (Direction)(((((int)dir) << 6) & 255) | (((int)dir) >> 2));
     }
     if (Holding->Dir != dir) Holding->Dir = dir;
@@ -100,7 +102,7 @@ void UIObjectHolder::MoveSelected(st::Vector2 pos, int8_t level) {
     if (status != VMPlacementError::Success) {
         Holding->Group->ChangePosition(LotTilePos::OUT_OF_WORLD, Holding->Dir, vm->Context);
         Holding->Group->SetVisualPosition(st::Vector3(std::floor(pos.X), std::floor(pos.Y),
-            (((Holding->Group->Objects[0]->GetValue(VMStackObjectVariable::AllowedHeightFlags) & 1) == 1) ? 0 : 4.0f / 5.0f) + (World->State.Level() - 1) * 2.95f),
+            (((Holding->Group->Objects[0]->GetValue(VMStackObjectVariable::AllowedHeightFlags) & 1) == 1) ? 0 : 4.0f / 5.0f) + (level - 1) * 2.95f),
             //^ if we can't be placed on the floor, default to table height.
             Holding->Dir, vm->Context);
     }
@@ -108,7 +110,7 @@ void UIObjectHolder::MoveSelected(st::Vector2 pos, int8_t level) {
     for (size_t i = 0; i < Holding->Group->Objects.size() && i < Holding->CursorTiles.size(); i++) {
         auto target = Holding->Group->Objects[i];
         auto tpos = target->VisualPosition();
-        tpos.Z = (World->State.Level() - 1) * 2.95f;
+        tpos.Z = (level - 1) * 2.95f;
         if (Holding->CursorTiles[i]->MultitileGroup != nullptr)
             Holding->CursorTiles[i]->MultitileGroup->SetVisualPosition(tpos, Holding->Dir, vm->Context);
     }
@@ -255,7 +257,7 @@ void UIObjectHolder::Update(int mouseX, int mouseY, bool mouseIsDown) {
         } else {
             auto tilePos = World->State.WorldSpace.GetTileAtPosWithScroll(Session->ScenePoint(mouseX, mouseY));
             tilePos = st::Vector2(tilePos.X + Holding->TilePosOffset.X, tilePos.Y + Holding->TilePosOffset.Y);
-            MoveSelected(tilePos, 1);
+            MoveSelected(tilePos, World->State.Level());
             LastError = Holding->CanPlace;
         }
     }
@@ -359,9 +361,38 @@ int UIObjectHolder::SaleValue(VMEntity* obj) {
     return std::max(0, price);
 }
 
+UIObjectHolder::CatalogPlacement UIObjectHolder::PlaceCatalogChair(uint32_t guid,
+        int x,int y,int level,Direction direction,bool quoteOnly) {
+    CatalogPlacement result;
+    auto item=UICatalog::Get().ByGUID(guid);
+    auto vm=Session?Session->VM():nullptr;
+    if(!vm || Holding || !Session->HasFamilyBudget() || !item ||
+        item->Special!=UICatalogElement::SpecialType::None || !(item->FunctionFlags&1) ||
+        item->BuildModeType || item->Price>unsigned(std::numeric_limits<int>::max()))return result;
+    result.Price=int(item->Price);
+    auto arch=Session->Context()->Architecture();
+    if(level!=1 || x<0 || y<0 || x>=arch->Width || y>=arch->Height ||
+       (direction!=Direction::NORTH && direction!=Direction::EAST &&
+        direction!=Direction::SOUTH && direction!=Direction::WEST))return result;
+    if(!Session->CanAfford(result.Price)){result.Error=int(VMPlacementError::InsufficientFunds);return result;}
+    auto group=vm->Context->CreateObjectInstance(guid,LotTilePos::OUT_OF_WORLD,direction,true,true);
+    if(!group)return result;
+    if(group->Objects.size()!=1){group->Delete(vm->Context);return result;}
+    struct Clear {UIObjectHolder& h;~Clear(){if(h.Holding)h.ClearSelected();}} clear{*this};
+    SetSelected(group,result.Price,guid);
+    Holding->Dir=direction;
+    MoveSelected(st::Vector2(float(x),float(y)),int8_t(level),false);
+    result.Error=int(Holding->CanPlace);
+    if(Holding->CanPlace!=VMPlacementError::Success)return result;
+    ClearSelected(); // Remove preview before committing against the same live VM.
+    if(quoteOnly){result.Ok=true;return result;}
+    const auto pos=LotTilePos::FromBigTile(int16_t(x),int16_t(y),int8_t(level));
+    result.Ok=BuyObject(guid,pos.x,pos.y,pos.Level,direction,result.Price,&result.ObjectID);
+    return result;
+}
 // ---------------------------------------------------------------- VMNet*Cmd.Execute (local)
 
-bool UIObjectHolder::BuyObject(uint32_t GUID, int16_t x, int16_t y, int8_t level, Direction dir, int price) {
+bool UIObjectHolder::BuyObject(uint32_t GUID, int16_t x, int16_t y, int8_t level, Direction dir, int price, int16_t* created) {
     auto vm = Session->VM();
     if (!Session->CanAfford(price)) return false;
     // TryPlace
@@ -388,6 +419,7 @@ bool UIObjectHolder::BuyObject(uint32_t GUID, int16_t x, int16_t y, int8_t level
     Session->SetBudget(Session->Budget() - price);
     Session->ObjectsSpent += salePrice; // TS1(sims): SIMI ObjectsValue
     BoughtThisSession.insert(group->BaseObject()->ObjectID);
+    if(created)*created=group->BaseObject()->ObjectID;
     if (OnFunds && Session->HasFamilyBudget()) OnFunds(-price, group->BaseObject());
     return true;
 }

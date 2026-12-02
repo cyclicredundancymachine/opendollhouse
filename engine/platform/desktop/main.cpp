@@ -16,6 +16,7 @@
 #include "core/png.h"
 #include "SdlAudio.h"
 #include "InputSequence.h"
+#include "ConstructionJob.h"
 #if defined(ODH_PLATFORM_VITA) || defined(ODH_PLATFORM_SWITCH)
 #include "SdlCanvasUpload.h"
 #include "SdlPortableLanguage.h"
@@ -65,7 +66,7 @@ namespace {
 namespace fs = std::filesystem;
 
 struct Options {
-    fs::path data, saves, cache, screenshot, patches, importPatches;
+    fs::path data, saves, cache, screenshot, patches, importPatches, constructionJob;
     int width = 800, height = 600, frames = 0;
     uint8_t language = 1;
     bool skipIntro = false, silent = false;
@@ -88,6 +89,7 @@ void Usage() {
         "  --skip-intro      Skip the introduction\n"
         "  --frames N        Diagnostic: exit after N frames without saving\n"
         "  --screenshot PNG  Diagnostic: save the single PC canvas on exit\n"
+        "  --construction-job JSON  Diagnostic: execute one bounded local construction job\n"
         "  --help            Show this help without opening a window\n\n"
         "The PC uses one screen. Saves, cache and data directories must not overlap.");
 }
@@ -125,6 +127,7 @@ Options Parse(int argc, char** argv) {
         else if (key == "--height") result.height = Integer(value(), 600, 2160);
         else if (key == "--frames") result.frames = Integer(value(), 1, 10000000);
         else if (key == "--screenshot") result.screenshot = value();
+        else if (key == "--construction-job") result.constructionJob = value();
         else if (key == "--skip-intro") result.skipIntro = true;
         else if (key == "--choose-language") result.chooseLanguage = true;
         else if (key == "--silent") result.silent = true;
@@ -138,6 +141,7 @@ Options Parse(int argc, char** argv) {
     if(result.chooseLanguage && !result.languageExplicit)
         throw std::runtime_error("Use --language on this platform.");
 #endif
+    if(!result.constructionJob.empty()&&result.frames)throw std::runtime_error("--frames cannot truncate a construction job.");
     return result;
 }
 
@@ -370,6 +374,7 @@ void ConsoleStage(const char* stage) {
 int Run(Options options) {
     Prepare(options);
     OpenLog(options.cache / "opendollhouse.log");
+    odh::desktop::ConstructionJob constructionJob(options.constructionJob,options.cache);
 #if defined(ODH_PORTABLE_DIAGNOSTICS)
     ConsoleStage("startup");
 #endif
@@ -667,6 +672,7 @@ int Run(Options options) {
     config.HalfResolutionLot = true;
 #endif
     config.LogSteps = true;
+    config.ConstructionDiagnostic = constructionJob.Enabled();
 #if defined(ODH_PORTABLE_DIAGNOSTICS)
     config.MemInfo = ConsoleMemoryInfo; // existing flushed load-step/progress/heartbeat lines
     ConsoleStage("app-init-begin");
@@ -938,7 +944,11 @@ int Run(Options options) {
         }
 #endif
         cursorInput=packet.Input; // Cursor and engine consume the same ordered point.
-        app.Frame(packet.Input, elapsed);
+        // A diagnostic job owns this application session; live user input cannot
+        // interleave with its engine-thread mutations. Normal play is unchanged.
+        app.Frame(constructionJob.Enabled()?simapp::AppInput{}:packet.Input,
+            constructionJob.Enabled()&&app.Session()?0:elapsed);
+        constructionJob.Step(app);
         // Frame has rendered the canvas. Export before presentation so an SDL
         // failure still leaves the last player command in the existing log.
         if (!app.Log.empty() && !std::ferror(stdout)) {
@@ -1027,7 +1037,7 @@ int Run(Options options) {
         std::printf("desktop: session VM updates=%lld, object resets=%d\n",
             static_cast<long long>(session->Updates), session->Resets);
     std::printf("desktop: exit after %d frames, mode=%d\n", frame, static_cast<int>(app.CurrentMode()));
-    return renderFailed || app.CurrentMode() == simapp::App::Mode::Error ? 1 : 0;
+    return renderFailed || constructionJob.Failed() || app.CurrentMode() == simapp::App::Mode::Error ? 1 : 0;
 }
 }
 

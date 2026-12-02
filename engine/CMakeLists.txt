@@ -214,6 +214,7 @@ set(ODH_ENGINE_SOURCES
   sims3ds/src/app/Font.cpp
   sims3ds/src/app/LotScreen.cpp
   sims3ds/src/app/LotSession.cpp
+  sims3ds/src/app/diagnostics/ConstructionCommands.cpp
   sims3ds/src/app/PieMenu.cpp
   sims3ds/src/app/UIStrings.cpp
   sims3ds/src/app/WorldPicking.cpp
@@ -674,4 +675,9 @@ if(BUILD_TESTING AND WIN32)
     target_sources(${test_target} PRIVATE tests/portable_text_setup.cpp)
     target_link_libraries(${test_target} PRIVATE odh_engine)
   endforeach()
+endif()
+if(BUILD_TESTING)
+  add_executable(odh-direct-construction-contract tests/direct_construction_contract.cpp)
+  target_link_libraries(odh-direct-construction-contract PRIVATE odh_engine)
+  add_test(NAME direct-construction-contract COMMAND odh-direct-construction-contract)
 endif()

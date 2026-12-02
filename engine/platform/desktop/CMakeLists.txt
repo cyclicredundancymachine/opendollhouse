@@ -15,7 +15,7 @@ if(NOT TARGET SDL2::SDL2)
   add_library(SDL2::SDL2 ALIAS PkgConfig::ODH_SDL2)
 endif()
 
-add_executable(opendollhouse main.cpp SdlAudio.cpp
+add_executable(opendollhouse main.cpp SdlAudio.cpp ConstructionJob.cpp
   ${PROJECT_SOURCE_DIR}/tools/reference_patch_setup.cpp)
 target_compile_features(opendollhouse PRIVATE cxx_std_17)
 target_compile_definitions(opendollhouse PRIVATE SDL_MAIN_HANDLED)

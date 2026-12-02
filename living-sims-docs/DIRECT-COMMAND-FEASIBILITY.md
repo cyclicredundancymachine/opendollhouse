@@ -139,3 +139,9 @@ production external interface exists. If the proof passes, the planner can later
 submit structured commands; routine construction should not require tiny-button
 mouse automation. Screenshots remain useful for visual review and exceptional UI
 flows, not the normal source of coordinates or state.
+
+## Authorized follow-up
+
+The subsequent bounded non-AI implementation and real Windows results are in
+[CONSTRUCTION-PROOF.md](CONSTRUCTION-PROOF.md). The assessment above records the
+pre-implementation decision and remains preserved as such.
