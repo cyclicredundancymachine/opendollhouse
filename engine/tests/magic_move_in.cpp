@@ -125,11 +125,15 @@ static void checkPrivateProfile(const fs::path& root, NhoodModel& model, TS1Neig
     auto available = setup.Available();
     const auto broken = setup.Broken();
     std::string error;
+    const auto activeModelPath = model.UserDir;
+    const auto activeProviderPath = provider.UserPath;
+    require(fs::equivalent(activeModelPath, active) && fs::equivalent(activeProviderPath, active),
+            "initial profile must identify the active fixture");
     for (int i : {1,2,3}) {
         require(std::find(available.begin(), available.end(), i) == available.end() &&
                 std::find(broken.begin(), broken.end(), i) == broken.end() && !setup.CanRestore(i),
                 "outside slot was offered by the map");
-        require(!model.Switch(i, setup, error) && model.UserDir == active.string() && provider.UserPath == active.string(),
+        require(!model.Switch(i, setup, error) && model.UserDir == activeModelPath && provider.UserPath == activeProviderPath,
                 "switch adopted an external directory");
         checkSentinels();
     }

@@ -35,3 +35,6 @@ __pycache__/
 # Generated validation output and internal working records.
 /validation-output/
 /docs/internal/
+
+# Living Sims local tools, commercial asset copies, saves and evidence.
+/phase0-local/
