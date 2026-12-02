@@ -662,3 +662,16 @@ if(BUILD_TESTING)
     add_test(NAME desktop-input-sequence COMMAND odh-desktop-input-sequence)
   endif()
 endif()
+
+# Windows has no implicitly registered Linux/Pango shaper. Standalone UI tests
+# install the desktop game's real fallback without replacing their assertions.
+if(BUILD_TESTING AND WIN32)
+  foreach(test_target IN ITEMS
+      odh-portable-pie-presentation-exact odh-neighborhood-hover-contract
+      odh-neighborhood-recovery-contract odh-original-needs-panel
+      odh-original-settings-contract odh-career-popup-text-contract
+      odh-dialog-art-contract odh-desktop-pie-pointer)
+    target_sources(${test_target} PRIVATE tests/portable_text_setup.cpp)
+    target_link_libraries(${test_target} PRIVATE odh_engine)
+  endforeach()
+endif()

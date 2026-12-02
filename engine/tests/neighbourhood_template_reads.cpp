@@ -50,7 +50,7 @@ int main(){auto root=fs::temp_directory_path()/("odh-template-reads-"+std::to_st
         require(pixels(open)==pixels(picture)&&pixels(open)==pixels(model.Lots[0].Thumb),"thumbnail/hover/house picture disagree");
         // The literal fixture's center is red in the native RGBA canvas.
         require((pixels(open)&255)==color,"wrong source won precedence");
-        simapp::LotSession entry;std::string error;require(entry.OpenHouse(40,false,error),"loader rejected map destination");require(entry.LoadedHousePath==expected.string(),"map and entry use different source");
+        simapp::LotSession entry;std::string error;require(entry.OpenHouse(40,false,error),"loader rejected map destination");require(fs::equivalent(entry.LoadedHousePath,expected),"map and entry use different source");
         const auto pc=simapp::original::PrepareNeighborhoodMapResources(model,archive,3,1,provider);
         require(pc.visual_mode==3&&pc.marker_scale==1&&pc.markers.size()==1&&pc.markers[0].file_exists,"PC marker ignored resolved template/saved source");
         require(pc.houses.size()==1&&pc.houses[0].closed.pixels[5][0]==color&&pc.houses[0].open&&pc.houses[0].open->pixels[5][0]==color,"PC closed/open artwork ignored source precedence");

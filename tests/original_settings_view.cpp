@@ -105,7 +105,7 @@ void cases(){
                     auto local=state;local.values[id]=control.kind==OriginalSettingControlKind::radio?control.value:0;
                     auto idle=base;view.draw(idle,page,local,capabilities);
                     const bool selected=control.kind==OriginalSettingControlKind::radio;
-                    need(pixel(idle,p)==color(selected?1:0),"original normal off/on strip cell");
+                    need(pixel(idle,p)==color(selected?1:0),("original normal off/on strip cell: " + std::to_string(dimensions[0]) + "x" + std::to_string(dimensions[1]) + " control=" + std::to_string(n)).c_str());
                     auto hover=base;view.draw(hover,page,local,capabilities,p,n);
                     need(pixel(hover,p)==color(selected?3:2),"hover/pressed uses authored highlight cells");
                     auto no=base;view.draw(no,page,local,disabled,p,n);

@@ -107,7 +107,7 @@ int main(){try{
                 check(cell.y+cell.height<=meter.y&&meter.y+meter.height<=int(height),
                     "label cells and last-row meters fit without overlap or footer clipping");
                 const auto measured=odh_host::measure_text_overlay(labels[i],15,ja.label_font_size_px);
-                check(measured.height<=cell.height,"the same active font metrics fit every localized label viewport");
+                check(measured.height<=cell.height,("the same active font metrics fit every localized label viewport: " + std::to_string(width) + "x" + std::to_string(height) + " measured=" + std::to_string(measured.height) + " cell=" + std::to_string(cell.height)).c_str());
                 for(int y=meter.y;y<meter.y+meter.height;++y)
                     check(raster.pixels[std::size_t(y)*width+meter.x+meter.width/2]==std::array<std::uint8_t,4>{0,203,57,255},
                         "full five-pixel source meter retains all rows after composition/scaling");

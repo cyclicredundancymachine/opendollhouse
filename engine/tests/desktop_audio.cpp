@@ -5,6 +5,7 @@
 #include "content/Audio.h"
 #include "files/LoadProgress.h"
 #include <algorithm>
+#include <chrono>
 #include <fstream>
 #include <iterator>
 #include <SDL.h>
@@ -71,7 +72,7 @@ static void checkLoadingMusic(const std::filesystem::path& root) {
         LoadProgress::ProgressSink = {};
         require(ready && indexedWhilePlaying, "loading loop audible during indexing");
         auto tracks = FSO::Content::Audio::Get()->ListMusic("Music/Modes/Load/");
-        require(tracks.size() == 1 && tracks.front() == expectedPath.string(), "HIT must use the same single loading loop");
+        require(tracks.size() == 1 && std::filesystem::equivalent(tracks.front(), expectedPath), "HIT must use the same single loading loop");
         audio.SetMusicMode(MusicMode::Load);
         require(audio.ActiveVoices() == 1, "repeated loading state keeps one loop");
         audio.SetMusicMode(MusicMode::Fade);
@@ -140,7 +141,7 @@ int main(int argc, char** argv) {
         continuous.Stop();
         mixer.StopAll();
 
-        const auto directory = std::filesystem::absolute(argv[1]);
+        const auto directory = std::filesystem::absolute(argv[1]) / ("run-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         std::filesystem::create_directories(directory);
         const auto path = directory / "stream.wav";
         require(!std::filesystem::exists(path), "fixture path must be new");
@@ -174,6 +175,7 @@ int main(int argc, char** argv) {
         mixer.StopAll();
         std::filesystem::remove(path);
         checkLoadingMusic(directory / "startup");
+        std::filesystem::remove(directory);
         SDL_Quit();
         std::cout << "continuous audio: " << mixed << " frames during 300ms main stall; lifecycle, voice operations, PCM stream/end/loop and decoder fault passed\n";
         return 0;

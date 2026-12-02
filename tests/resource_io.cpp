@@ -152,7 +152,12 @@ void changed_reopen(const std::filesystem::path& root){
   if(scenario!=1){BufferedResourceFile fresh(path.string());fresh.read(&byte,1);check(byte=='B',"new owner inherited an old source window");}
  }
  BufferedResourceFile missing((root/"not-present.bin").string());check(!missing&&missing.diagnostic().find("initial-open")!=std::string::npos&&missing.diagnostic().find("errno="+std::to_string(ENOENT))!=std::string::npos,"initial open failure lost path/errno evidence");
- BufferedResourceFile directory(root.string());check(!directory&&directory.diagnostic().find("identity")!=std::string::npos,"unsupported source metadata/type was admitted");
+ BufferedResourceFile directory(root.string());
+#ifdef _WIN32
+ check(!directory&&directory.diagnostic().find("initial-open")!=std::string::npos&&directory.diagnostic().find("errno="+std::to_string(EACCES))!=std::string::npos,"directory source must be rejected with initial-open access diagnostic");
+#else
+ check(!directory&&directory.diagnostic().find("identity")!=std::string::npos,"unsupported source metadata/type was admitted");
+#endif
 }
 void preview_inventory(const std::filesystem::path& root){
  const auto tree=root/"inventory";std::filesystem::create_directories(tree/"Downloads/deep/custom");std::filesystem::create_directories(tree/"directory.FAR");

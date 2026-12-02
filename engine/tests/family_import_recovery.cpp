@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 // Real IFF/FAM readers and filesystem writes; no commercial fixtures or IO stubs.
 #include "content/ContentManager.h"
+#include "files/FilePool.h"
 #include "content/TS1FamilyImport.h"
 #include "files/formats/iff/chunks/NBRS.h"
 #include "files/formats/iff/chunks/OBJT.h"
@@ -209,7 +210,7 @@ int main(){
                 write(f.root/"Neighborhood.iff",chunks);
             }
             if(mode==4){std::ofstream changed(f.root/"Patch/synthetic.FAM.applied",std::ios::app|std::ios::binary);changed.put('x');}
-            if(mode==5)for(const auto& file:fs::directory_iterator(f.root/"Characters"))fs::remove(file.path());
+            if(mode==5){FSO::Files::FilePool::CloseAll();for(const auto& file:fs::directory_iterator(f.root/"Characters"))fs::remove(file.path());}
             if(mode==6){ // changed family member, despite same lot and resident still present
                 std::vector<RawIffChunk> chunks;require(RawIff::Parse(read(f.root/"Neighborhood.iff"),chunks),"parse fixture");
                 for(auto& chunk:chunks)if(chunk.Type=="FAMI")word(chunk.Data,40,person+1);

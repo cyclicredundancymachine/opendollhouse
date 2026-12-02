@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 // Synthetic contract only. No installed resources, real saves or live NPC spawn.
 #include "content/TS1NeighbourReconcile.h"
+#include "files/FilePool.h"
 #include "content/TS1NeighbourProvider.h"
 #include "content/TS1NeighbourhoodWriter.h"
 #include "content/TS1CharacterFiles.h"
@@ -282,5 +283,5 @@ int main(){fs::path dir;try{
     check(ngbh->NeighborhoodData[0]==55&&ngbh->InventoryByID.empty()&&selectedFamily->Budget==777
         &&tatt->TypeAttributesByGUID.at(0x810)==std::vector<int16_t>{66}&&oldNeighbor->PersonData==oldWords&&filesIn(dir)==beforeFiles&&cachedStrings->GetString(13)=="1",
         "failed Init leaked original state or files");
-    fs::remove_all(dir);std::cout<<"neighbour reconciliation contracts passed\n";return 0;
-}catch(const std::exception& e){if(!dir.empty())fs::remove_all(dir);std::cerr<<e.what()<<'\n';return 1;}}
+    FSO::Files::FilePool::CloseAll();fs::remove_all(dir);std::cout<<"neighbour reconciliation contracts passed\n";return 0;
+}catch(const std::exception& e){FSO::Files::FilePool::CloseAll();if(!dir.empty()){std::error_code cleanupError;fs::remove_all(dir,cleanupError);}std::cerr<<e.what()<<'\n';return 1;}}

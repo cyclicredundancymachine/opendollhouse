@@ -118,7 +118,7 @@ try{
  Require(provider.LotMaps.at(7).size()==1 && std::get<0>(provider.LotMaps.at(7)[0])==91,"missing expansion table not loaded from installed template");
  Require(std::get<1>(provider.LotMaps.at(1)[0])==123,"base custom user position overwritten");
  Require(std::get<1>(provider.LotMaps.at(5)[0])==901,"expansion custom user position overwritten");
- Require(provider.TemplateDirs.front()==(install/"TemplateMagictown").string(),"templates searched under saves instead of install");
+ Require(fs::equivalent(provider.TemplateDirs.front(),install/"TemplateMagictown"),"templates searched under saves instead of install");
  // First-run preparation must not replace customized metadata in an unmarked profile.
  auto bytes=[](const fs::path& p){std::ifstream f(p,std::ios::binary);return std::string(std::istreambuf_iterator<char>(f),{});};
  fs::create_directories(install/"UserData");Require(hood.Save((install/"UserData/Neighborhood.iff").string()),"install seed write failed");

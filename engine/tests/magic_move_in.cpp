@@ -226,7 +226,7 @@ int main(int argc, char** argv) {
         p.ZoningDictionary = {{8, 0}, {90, 0}, {91, 0}, {92, 0}, {93, 1}};
         p.FamilyForHouse[90] = nullptr;
         NhoodModel model;
-        model.UserDir = profile.string();
+        model.UserDir = p.UserPath; // Match the actual NhoodModel::Switch adoption.
         model.RefreshFamilies();
         std::map<int, std::pair<int,int>> points{{90,{}}, {91,{}}, {92,{}}, {93,{}}};
         model.LoadArea(Area::MagicTown, &points);
@@ -257,12 +257,12 @@ int main(int argc, char** argv) {
         { std::ofstream untouched(templateHouse.string() + ".new"); untouched << "template sidecar"; }
         p.TemplateDirs = {templateDir.string()};
         simapp::LotSession templateRead;
-        require(templateRead.OpenHouse(94, false, error) && templateRead.LoadedHousePath == templateHouse.string() &&
+        require(templateRead.OpenHouse(94, false, error) && fs::equivalent(templateRead.LoadedHousePath, templateHouse) &&
                 bytes(templateHouse.string() + ".new") == "template sidecar", "template fallback is read-only");
         const auto private95 = profile / "Houses/House95.iff";
         fs::copy_file(templateHouse, private95.string() + ".new");
         simapp::LotSession privateRead;
-        require(privateRead.OpenHouse(95, false, error) && privateRead.LoadedHousePath == private95.string() &&
+        require(privateRead.OpenHouse(95, false, error) && fs::equivalent(privateRead.LoadedHousePath, private95) &&
                 !fs::exists(private95.string() + ".new"), "recover private house only");
         const auto quoteBytes = bytes(path);
         require(model.PurchaseForEntry(1, 90, true, session, error) == Result::NotEnoughMagiCoins, "confirmed refused purchase");
@@ -324,7 +324,8 @@ int main(int argc, char** argv) {
         FSO::Files::LoadProgress::ProgressSink = [](const std::string& step, size_t done, size_t total) {
             if (step == "save: neighbourhood" && done == total) throw std::runtime_error("presentation after write");
         };
-        require(model.PurchaseForEntry(1, 90, true, session, error) == Result::Ok && session, "publish magic purchase");
+        const auto published = model.PurchaseForEntry(1, 90, true, session, error);
+        require(published == Result::Ok && session, ("publish magic purchase: " + error + " private=" + std::to_string(p.HasPrivateNeighbourhood()) + " model=" + model.UserDir + " provider=" + p.UserPath).c_str());
         require(!model.Dirty && cached->House == 90 && cached->MagiCoins == 100 && f->Budget == 900, "committed map and currency");
         require(inv.at(9).size() == 2 && inv.at(9)[0].Type == 1 && inv.at(9)[0].Count == 5000 &&
                 inv.at(9)[1].GUID == 55 && inv.at(2)[0].Count == 100 && inv.at(5)[0].Count == 3000,
@@ -343,7 +344,7 @@ int main(int argc, char** argv) {
         // Remove the file after publication. The real activation must still
         // reach the missing HOUS chunk of the retained IFF, without reopening.
         auto* retained = session->LoadedHouseResource();
-        require(retained && session->LoadedHousePath == house.string(), "retain purchased IFF");
+        require(retained && fs::equivalent(session->LoadedHousePath, house), "retain purchased IFF");
         fs::rename(house, root / "parked-house");
         error.clear();
         require(!session->ActivateOpenedHouse(100, 100, 0, error) && error.find("HOUS") != std::string::npos &&
