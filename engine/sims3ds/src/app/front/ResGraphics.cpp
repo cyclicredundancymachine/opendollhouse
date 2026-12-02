@@ -8,6 +8,7 @@
 #include "files/FAR1/FAR1Archive.h"
 #include "files/FilePool.h"
 #include "core/io.h"
+#include <cstdlib>
 #include <algorithm>
 #include <cctype>
 #include <cstdio>

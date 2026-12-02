@@ -10,6 +10,7 @@
 #include "app/front/FrontUI.h"
 #include "app/front/ResGraphics.h"
 #include "app/front/TS1Font.h"
+#include <cstdlib>
 #include <algorithm>
 
 namespace simapp { namespace front {

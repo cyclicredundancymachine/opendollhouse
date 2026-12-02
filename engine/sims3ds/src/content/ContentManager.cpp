@@ -15,6 +15,7 @@
 #include "content/TS1JobProvider.h"
 #include "vitaboy/content/TS1AvatarProvider.h" // HOOK(vitaboy)
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <algorithm>
 #include <stdexcept>

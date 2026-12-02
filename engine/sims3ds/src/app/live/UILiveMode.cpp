@@ -38,6 +38,7 @@
 #include "files/formats/iff/chunks/OBJD.h"
 #include "world/World.h"
 #include "world/model/FloorTile.h"
+#include <cstdlib>
 #include <algorithm>
 #include <cstdio>
 #include <map>

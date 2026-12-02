@@ -10,6 +10,7 @@
 #include "content/WorldContentFiles.h"
 #include "files/formats/iff/chunks/NBRS.h"
 #include "core/io.h"
+#include <cstdlib>
 #include <algorithm>
 #include <cctype>
 #include <cerrno>

@@ -27,6 +27,7 @@
 #include "simantics/entities/VMEntity.h"
 #include "simantics/entities/VMMultitileGroup.h"
 #include "world/World.h"
+#include <cstdlib>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

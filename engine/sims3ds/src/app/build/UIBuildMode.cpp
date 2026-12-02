@@ -34,6 +34,7 @@
 #include "simantics/entities/VMMultitileGroup.h"
 #include "world/World.h"
 #include "world/model/Blueprint.h"
+#include <cstdlib>
 #include <cmath>
 #include <algorithm>
 #include <cstdio>

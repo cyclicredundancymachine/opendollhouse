@@ -17,6 +17,7 @@
 #include "content/ContentManager.h"
 #include "content/TS1NeighbourProvider.h"
 #include "vitaboy/content/TS1AvatarProvider.h"
+#include <cstdlib>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

@@ -7,6 +7,7 @@
 #include "app/App.h"
 #include "app/ui/OriginalTextBackend.h"
 #include "files/LoadProgress.h"
+#include <cstdlib>
 #include <new>
 #include "audio/GameAudio.h"
 #include "app/Font.h"
